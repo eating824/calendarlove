@@ -1,0 +1,824 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>暖心日历 - 致吕颖的365天</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: linear-gradient(135deg, #FFE5EC 0%, #FFF0F5 50%, #F0F8FF 100%);
+      min-height: 100vh;
+      padding: 20px;
+    }
+    
+    .container {
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    
+    .header {
+      text-align: center;
+      padding: 40px 20px;
+      background: rgba(255,255,255,0.8);
+      border-radius: 24px;
+      margin-bottom: 24px;
+      box-shadow: 0 4px 20px rgba(147,112,219,0.1);
+    }
+    
+    .header h1 {
+      font-size: 36px;
+      background: linear-gradient(135deg, #FF6B9D, #C44569);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 12px;
+      letter-spacing: 2px;
+    }
+    
+    .header .subtitle {
+      font-size: 16px;
+      color: #B886B8;
+      margin-bottom: 8px;
+    }
+    
+    .header .recipient {
+      font-size: 18px;
+      color: #C44569;
+      font-weight: 500;
+    }
+    
+    .year-nav {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+    
+    .year-nav button {
+      width: 40px;
+      height: 40px;
+      border: none;
+      background: rgba(255,255,255,0.9);
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 18px;
+      color: #C44569;
+      box-shadow: 0 2px 10px rgba(147,112,219,0.15);
+      transition: all 0.3s;
+    }
+    
+    .year-nav button:hover {
+      background: #FF6B9D;
+      color: white;
+      transform: scale(1.1);
+    }
+    
+    .year-display {
+      font-size: 24px;
+      font-weight: 600;
+      color: #C44569;
+      min-width: 100px;
+      text-align: center;
+    }
+    
+    .month-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+    
+    .month-card {
+      background: rgba(255,255,255,0.9);
+      border-radius: 20px;
+      padding: 20px;
+      box-shadow: 0 4px 20px rgba(147,112,219,0.1);
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+    
+    .month-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 8px 30px rgba(147,112,219,0.2);
+    }
+    
+    .month-card h3 {
+      font-size: 20px;
+      color: #C44569;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    
+    .month-card .preview {
+      font-size: 13px;
+      color: #888;
+      line-height: 1.6;
+    }
+    
+    .calendar-modal {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 1000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    
+    .calendar-modal.show {
+      display: flex;
+    }
+    
+    .calendar-content {
+      background: white;
+      border-radius: 24px;
+      max-width: 800px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 32px;
+      position: relative;
+    }
+    
+    .calendar-content .close-btn {
+      position: absolute;
+      top: 20px;
+      right: 20px;
+      width: 36px;
+      height: 36px;
+      border: none;
+      background: #f5f5f5;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 20px;
+      color: #666;
+      transition: all 0.3s;
+    }
+    
+    .calendar-content .close-btn:hover {
+      background: #FF6B9D;
+      color: white;
+    }
+    
+    .calendar-content h2 {
+      font-size: 28px;
+      color: #C44569;
+      margin-bottom: 24px;
+      text-align: center;
+    }
+    
+    .days-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 8px;
+      margin-bottom: 20px;
+    }
+    
+    .day-header {
+      text-align: center;
+      font-size: 12px;
+      color: #999;
+      padding: 8px;
+      font-weight: 500;
+    }
+    
+    .day-cell {
+      aspect-ratio: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      cursor: pointer;
+      font-size: 14px;
+      color: #333;
+      background: #f9f9f9;
+      transition: all 0.2s;
+      position: relative;
+    }
+    
+    .day-cell:hover {
+      background: #FFE5EC;
+      transform: scale(1.05);
+    }
+    
+    .day-cell.has-message {
+      background: linear-gradient(135deg, #FFE5EC, #FFF0F5);
+      color: #C44569;
+      font-weight: 500;
+    }
+    
+    .day-cell.has-message::after {
+      content: '♥';
+      position: absolute;
+      bottom: 2px;
+      right: 2px;
+      font-size: 8px;
+      color: #FF6B9D;
+    }
+    
+    .day-cell.empty {
+      background: transparent;
+      cursor: default;
+    }
+    
+    .message-box {
+      background: linear-gradient(135deg, #FFE5EC, #FFF0F5);
+      border-radius: 16px;
+      padding: 24px;
+      text-align: center;
+      margin-top: 20px;
+      display: none;
+    }
+    
+    .message-box.show {
+      display: block;
+      animation: fadeIn 0.3s ease;
+    }
+    
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    
+    .message-box .date {
+      font-size: 14px;
+      color: #B886B8;
+      margin-bottom: 12px;
+    }
+    
+    .message-box .message {
+      font-size: 18px;
+      color: #333;
+      line-height: 1.8;
+    }
+    
+    .footer {
+      text-align: center;
+      padding: 20px;
+      color: #B886B8;
+      font-size: 14px;
+    }
+    
+    @media (max-width: 600px) {
+      .header h1 {
+        font-size: 28px;
+      }
+      
+      .month-grid {
+        grid-template-columns: 1fr;
+      }
+      
+      .days-grid {
+        gap: 4px;
+      }
+      
+      .day-cell {
+        font-size: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>暖心日历</h1>
+      <p class="subtitle">致 · 十年闺蜜吕颖</p>
+      <p class="recipient">每一天，都有一句想对你说的话</p>
+    </div>
+    
+    <div class="year-nav">
+      <button onclick="changeYear(-1)">‹</button>
+      <span class="year-display" id="yearDisplay">2026</span>
+      <button onclick="changeYear(1)">›</button>
+    </div>
+    
+    <div class="month-grid" id="monthGrid"></div>
+    
+    <div class="footer">
+      <p>♥ 十年友情，每一天都值得被记住 ♥</p>
+    </div>
+  </div>
+  
+  <div class="calendar-modal" id="calendarModal">
+    <div class="calendar-content">
+      <button class="close-btn" onclick="closeModal()">✕</button>
+      <h2 id="modalTitle"></h2>
+      <div class="days-grid" id="daysGrid"></div>
+      <div class="message-box" id="messageBox">
+        <p class="date" id="messageDate"></p>
+        <p class="message" id="messageText"></p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const monthNames = ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'];
+    const dayNames = ['日', '一', '二', '三', '四', '五', '六'];
+    
+    // 365天的暖心话语
+    const messages = [
+      // 一月
+      "新的一年，愿你的每一天都充满阳光和微笑",
+      "十年了，谢谢你一直在我身边，做我最坚实的后盾",
+      "你是我见过最善良的人，愿你被这世界温柔以待",
+      "不管多忙，记得照顾好自己，你值得最好的",
+      "你的笑容是我见过最美的风景",
+      "愿你永远保持那份纯真和善良",
+      "有时候觉得，有你在，什么都不怕",
+      "希望你每天都能遇到小确幸",
+      "你值得所有美好的事物",
+      "愿你的梦想都能实现，我会一直支持你",
+      "谢谢你包容我的所有缺点",
+      "愿你永远被爱包围",
+      "你的坚强让我敬佩，但也别忘了偶尔示弱",
+      "希望你的生活像你一样美好",
+      "你是我人生中最珍贵的礼物",
+      "愿你永远做自己喜欢的事",
+      "你的善良终会被世界看见",
+      "希望每个夜晚你都能安心入睡",
+      "你比你自己想象的更优秀",
+      "愿你遇见的都是温暖的人",
+      "谢谢你陪我走过那么多风风雨雨",
+      "希望你的每一天都值得期待",
+      "你的存在让这个世界更美好",
+      "愿你永远保持热爱生活的勇气",
+      "你是我最想守护的人",
+      "希望你的付出都能得到回报",
+      "愿你被这世界温柔相待",
+      "你的笑容能治愈一切不开心",
+      "希望你能一直做自己",
+      "愿你的人生如诗如画",
+      "有你在的日子，都是好日子",
+      // 二月
+      "二月了，愿这个月你被爱包围",
+      "你是我见过最勇敢的人",
+      "希望你的每一步都走得坚定",
+      "愿你永远保持那颗善良的心",
+      "你的努力终会开花结果",
+      "希望你每天都能发现生活的美好",
+      "愿你的人生充满惊喜",
+      "你值得被这个世界温柔以待",
+      "希望你能一直保持微笑",
+      "愿你永远相信美好的事情即将发生",
+      "你的坚持让我感动",
+      "希望你的生活越来越甜",
+      "愿你永远做自己喜欢的事",
+      "你是我最珍惜的朋友",
+      "希望你能一直保持初心",
+      "愿你的人生没有遗憾",
+      "你的温柔让我心安",
+      "希望你能一直快乐下去",
+      "愿你永远被爱着",
+      "你是我见过最美好的存在",
+      "希望你的每一天都闪闪发光",
+      "愿你永远保持那份纯真",
+      "你的善良让我相信美好",
+      "希望你能一直做真实的自己",
+      "愿你的人生充满阳光",
+      "你是我最想感谢的人",
+      "希望你的未来越来越好",
+      "愿你永远被温柔以待",
+      "你的存在让我的世界更完整",
+      // 三月
+      "三月来了，愿春风带给你温暖",
+      "你是我见过最有力量的人",
+      "希望你能一直保持热爱",
+      "愿你的人生如春花般绚烂",
+      "你的笑容是我最大的动力",
+      "希望你能一直做自己",
+      "愿你永远保持那份热情",
+      "你是我最信任的人",
+      "希望你的生活越来越美好",
+      "愿你永远被幸福包围",
+      "你的坚强让我敬佩",
+      "希望你能一直保持善良",
+      "愿你的人生充满希望",
+      "你是我最想守护的人",
+      "希望你能一直快乐",
+      "愿你永远保持那份真诚",
+      "你的存在让世界更温暖",
+      "希望你能一直保持初心",
+      "愿你的人生没有烦恼",
+      "你是我最珍惜的存在",
+      "希望你能一直保持微笑",
+      "愿你永远被爱着",
+      "你的善良让我感动",
+      "希望你能一直做自己喜欢的事",
+      "愿你的人生充满奇迹",
+      "你是我最想感谢的人",
+      "希望你的未来一片光明",
+      "愿你永远保持那份美好",
+      "你的存在让我的生活更精彩",
+      "希望你能一直保持那份热爱",
+      "愿你的人生如诗如歌",
+      // 四月
+      "四月天，愿你如花般绽放",
+      "你是我见过最温柔的人",
+      "希望你能一直保持那份善良",
+      "愿你的人生充满美好",
+      "你的笑容能治愈一切",
+      "希望你能一直做自己",
+      "愿你永远被爱包围",
+      "你是我最珍贵的朋友",
+      "希望你的生活越来越好",
+      "愿你永远保持那份纯真",
+      "你的坚强让我心疼",
+      "希望你能一直保持热爱",
+      "愿你的人生没有遗憾",
+      "你是我最想守护的人",
+      "希望你能一直保持微笑",
+      "愿你永远被温柔以待",
+      "你的存在让世界更美好",
+      "希望你能一直保持初心",
+      "愿你的人生充满阳光",
+      "你是我最珍惜的人",
+      "希望你能一直做自己喜欢的事",
+      "愿你永远保持那份真诚",
+      "你的善良让我相信美好",
+      "希望你能一直保持那份热情",
+      "愿你的人生充满惊喜",
+      "你是我最想感谢的人",
+      "希望你的未来越来越好",
+      "愿你永远被幸福包围",
+      "你的存在让我的世界更完整",
+      "希望你能一直保持那份美好",
+      "愿你的人生如画般美丽",
+      // 五月
+      "五月了，愿你被温暖包围",
+      "你是我见过最坚强的人",
+      "希望你能一直保持那份热爱",
+      "愿你的人生如夏花般绚烂",
+      "你的笑容是我最大的安慰",
+      "希望你能一直做自己",
+      "愿你永远保持那份善良",
+      "你是我最信任的朋友",
+      "希望你的生活越来越甜",
+      "愿你永远被爱着",
+      "你的坚持让我感动",
+      "希望你能一直保持初心",
+      "愿你的人生充满希望",
+      "你是我最想守护的人",
+      "希望你能一直保持微笑",
+      "愿你永远被温柔以待",
+      "你的存在让世界更温暖",
+      "希望你能一直保持那份真诚",
+      "愿你的人生没有烦恼",
+      "你是我最珍惜的存在",
+      "希望你能一直做自己喜欢的事",
+      "愿你永远保持那份热情",
+      "你的善良让我相信美好",
+      "希望你能一直保持那份美好",
+      "愿你的人生充满奇迹",
+      "你是我最想感谢的人",
+      "希望你的未来一片光明",
+      "愿你永远被幸福包围",
+      "你的存在让我的生活更精彩",
+      "希望你能一直保持那份纯真",
+      "愿你的人生如诗如画",
+      // 六月
+      "六月来了，愿你如阳光般灿烂",
+      "你是我见过最美好的人",
+      "希望你能一直保持那份热爱",
+      "愿你的人生充满美好",
+      "你的笑容能治愈一切不开心",
+      "希望你能一直做自己",
+      "愿你永远被爱包围",
+      "你是我最珍贵的朋友",
+      "希望你的生活越来越好",
+      "愿你永远保持那份善良",
+      "你的坚强让我敬佩",
+      "希望你能一直保持初心",
+      "愿你的人生没有遗憾",
+      "你是我最想守护的人",
+      "希望你能一直保持微笑",
+      "愿你永远被温柔以待",
+      "你的存在让世界更美好",
+      "希望你能一直保持那份真诚",
+      "愿你的人生充满阳光",
+      "你是我最珍惜的人",
+      "希望你能一直做自己喜欢的事",
+      "愿你永远保持那份热情",
+      "你的善良让我感动",
+      "希望你能一直保持那份美好",
+      "愿你的人生充满惊喜",
+      "你是我最想感谢的人",
+      "希望你的未来越来越好",
+      "愿你永远被幸福包围",
+      "你的存在让我的世界更完整",
+      "希望你能一直保持那份纯真",
+      "愿你的人生如诗如歌",
+      // 七月
+      "七月了，愿你被幸福包围",
+      "你是我见过最勇敢的人",
+      "希望你能一直保持那份热爱",
+      "愿你的人生如夏夜般美好",
+      "你的笑容是我最大的动力",
+      "希望你能一直做自己",
+      "愿你永远保持那份善良",
+      "你是我最信任的朋友",
+      "希望你的生活越来越甜",
+      "愿你永远被爱着",
+      "你的坚持让我感动",
+      "希望你能一直保持初心",
+      "愿你的人生充满希望",
+      "你是我最想守护的人",
+      "希望你能一直保持微笑",
+      "愿你永远被温柔以待",
+      "你的存在让世界更温暖",
+      "希望你能一直保持那份真诚",
+      "愿你的人生没有烦恼",
+      "你是我最珍惜的存在",
+      "希望你能一直做自己喜欢的事",
+      "愿你永远保持那份热情",
+      "你的善良让我相信美好",
+      "希望你能一直保持那份美好",
+      "愿你的人生充满奇迹",
+      "你是我最想感谢的人",
+      "希望你的未来一片光明",
+      "愿你永远被幸福包围",
+      "你的存在让我的生活更精彩",
+      "希望你能一直保持那份纯真",
+      "愿你的人生如画般美丽",
+      // 八月
+      "八月来了，愿你如星辰般闪耀",
+      "你是我见过最温柔的人",
+      "希望你能一直保持那份热爱",
+      "愿你的人生充满美好",
+      "你的笑容能治愈一切",
+      "希望你能一直做自己",
+      "愿你永远被爱包围",
+      "你是我最珍贵的朋友",
+      "希望你的生活越来越好",
+      "愿你永远保持那份善良",
+      "你的坚强让我心疼",
+      "希望你能一直保持初心",
+      "愿你的人生没有遗憾",
+      "你是我最想守护的人",
+      "希望你能一直保持微笑",
+      "愿你永远被温柔以待",
+      "你的存在让世界更美好",
+      "希望你能一直保持那份真诚",
+      "愿你的人生充满阳光",
+      "你是我最珍惜的人",
+      "希望你能一直做自己喜欢的事",
+      "愿你永远保持那份热情",
+      "你的善良让我感动",
+      "希望你能一直保持那份美好",
+      "愿你的人生充满惊喜",
+      "你是我最想感谢的人",
+      "希望你的未来越来越好",
+      "愿你永远被幸福包围",
+      "你的存在让我的世界更完整",
+      "希望你能一直保持那份纯真",
+      "愿你的人生如诗如画",
+      // 九月
+      "九月了，愿你被温暖包围",
+      "你是我见过最坚强的人",
+      "希望你能一直保持那份热爱",
+      "愿你的人生如秋叶般绚烂",
+      "你的笑容是我最大的安慰",
+      "希望你能一直做自己",
+      "愿你永远保持那份善良",
+      "你是我最信任的朋友",
+      "希望你的生活越来越甜",
+      "愿你永远被爱着",
+      "你的坚持让我感动",
+      "希望你能一直保持初心",
+      "愿你的人生充满希望",
+      "你是我最想守护的人",
+      "希望你能一直保持微笑",
+      "愿你永远被温柔以待",
+      "你的存在让世界更温暖",
+      "希望你能一直保持那份真诚",
+      "愿你的人生没有烦恼",
+      "你是我最珍惜的存在",
+      "希望你能一直做自己喜欢的事",
+      "愿你永远保持那份热情",
+      "你的善良让我相信美好",
+      "希望你能一直保持那份美好",
+      "愿你的人生充满奇迹",
+      "你是我最想感谢的人",
+      "希望你的未来一片光明",
+      "愿你永远被幸福包围",
+      "你的存在让我的生活更精彩",
+      "希望你能一直保持那份纯真",
+      "愿你的人生如诗如歌",
+      // 十月
+      "十月来了，愿你如金秋般丰收",
+      "你是我见过最美好的人",
+      "希望你能一直保持那份热爱",
+      "愿你的人生充满美好",
+      "你的笑容能治愈一切不开心",
+      "希望你能一直做自己",
+      "愿你永远被爱包围",
+      "你是我最珍贵的朋友",
+      "希望你的生活越来越好",
+      "愿你永远保持那份善良",
+      "你的坚强让我敬佩",
+      "希望你能一直保持初心",
+      "愿你的人生没有遗憾",
+      "你是我最想守护的人",
+      "希望你能一直保持微笑",
+      "愿你永远被温柔以待",
+      "你的存在让世界更美好",
+      "希望你能一直保持那份真诚",
+      "愿你的人生充满阳光",
+      "你是我最珍惜的人",
+      "希望你能一直做自己喜欢的事",
+      "愿你永远保持那份热情",
+      "你的善良让我感动",
+      "希望你能一直保持那份美好",
+      "愿你的人生充满惊喜",
+      "你是我最想感谢的人",
+      "希望你的未来越来越好",
+      "愿你永远被幸福包围",
+      "你的存在让我的世界更完整",
+      "希望你能一直保持那份纯真",
+      "愿你的人生如画般美丽",
+      // 十一月
+      "十一月了，愿你被温暖包围",
+      "你是我见过最勇敢的人",
+      "希望你能一直保持那份热爱",
+      "愿你的人生如冬阳般温暖",
+      "你的笑容是我最大的动力",
+      "希望你能一直做自己",
+      "愿你永远保持那份善良",
+      "你是我最信任的朋友",
+      "希望你的生活越来越甜",
+      "愿你永远被爱着",
+      "你的坚持让我感动",
+      "希望你能一直保持初心",
+      "愿你的人生充满希望",
+      "你是我最想守护的人",
+      "希望你能一直保持微笑",
+      "愿你永远被温柔以待",
+      "你的存在让世界更温暖",
+      "希望你能一直保持那份真诚",
+      "愿你的人生没有烦恼",
+      "你是我最珍惜的存在",
+      "希望你能一直做自己喜欢的事",
+      "愿你永远保持那份热情",
+      "你的善良让我相信美好",
+      "希望你能一直保持那份美好",
+      "愿你的人生充满奇迹",
+      "你是我最想感谢的人",
+      "希望你的未来一片光明",
+      "愿你永远被幸福包围",
+      "你的存在让我的生活更精彩",
+      "希望你能一直保持那份纯真",
+      "愿你的人生如诗如画",
+      // 十二月
+      "十二月来了，愿你被幸福包围",
+      "你是我见过最温柔的人",
+      "希望你能一直保持那份热爱",
+      "愿你的人生充满美好",
+      "你的笑容能治愈一切",
+      "希望你能一直做自己",
+      "愿你永远被爱包围",
+      "你是我最珍贵的朋友",
+      "希望你的生活越来越好",
+      "愿你永远保持那份善良",
+      "你的坚强让我心疼",
+      "希望你能一直保持初心",
+      "愿你的人生没有遗憾",
+      "你是我最想守护的人",
+      "希望你能一直保持微笑",
+      "愿你永远被温柔以待",
+      "你的存在让世界更美好",
+      "希望你能一直保持那份真诚",
+      "愿你的人生充满阳光",
+      "你是我最珍惜的人",
+      "希望你能一直做自己喜欢的事",
+      "愿你永远保持那份热情",
+      "你的善良让我感动",
+      "希望你能一直保持那份美好",
+      "愿你的人生充满惊喜",
+      "你是我最想感谢的人",
+      "希望你的未来越来越好",
+      "愿你永远被幸福包围",
+      "你的存在让我的世界更完整",
+      "希望你能一直保持那份纯真",
+      "愿你的人生如诗如歌",
+      "这一年，谢谢你陪我走过",
+      "新的一年，我们继续一起走",
+      "十年友情，未来还有更多十年"
+    ];
+    
+    let currentYear = 2026;
+    
+    function getMessageForDay(dayOfYear) {
+      return messages[(dayOfYear - 1) % messages.length];
+    }
+    
+    function getDayOfYear(year, month, day) {
+      const start = new Date(year, 0, 0);
+      const current = new Date(year, month, day);
+      const diff = current - start;
+      return Math.floor(diff / (1000 * 60 * 60 * 24));
+    }
+    
+    function renderMonthGrid() {
+      const grid = document.getElementById('monthGrid');
+      grid.innerHTML = '';
+      
+      monthNames.forEach((month, index) => {
+        const card = document.createElement('div');
+        card.className = 'month-card';
+        card.onclick = () => openMonth(index);
+        
+        const previewMessages = [
+          getMessageForDay(getDayOfYear(currentYear, index, 1)),
+          getMessageForDay(getDayOfYear(currentYear, index, 15))
+        ];
+        
+        card.innerHTML = `
+          <h3>${month}</h3>
+          <p class="preview">${previewMessages[0].substring(0, 30)}...</p>
+        `;
+        
+        grid.appendChild(card);
+      });
+    }
+    
+    function openMonth(monthIndex) {
+      const modal = document.getElementById('calendarModal');
+      const title = document.getElementById('modalTitle');
+      const daysGrid = document.getElementById('daysGrid');
+      const messageBox = document.getElementById('messageBox');
+      
+      title.textContent = `${currentYear}年 ${monthNames[monthIndex]}`;
+      messageBox.classList.remove('show');
+      
+      // 渲染星期头
+      let html = '';
+      dayNames.forEach(day => {
+        html += `<div class="day-header">${day}</div>`;
+      });
+      
+      // 获取当月第一天是星期几
+      const firstDay = new Date(currentYear, monthIndex, 1).getDay();
+      const daysInMonth = new Date(currentYear, monthIndex + 1, 0).getDate();
+      
+      // 填充空白
+      for (let i = 0; i < firstDay; i++) {
+        html += '<div class="day-cell empty"></div>';
+      }
+      
+      // 填充日期
+      for (let day = 1; day <= daysInMonth; day++) {
+        html += `<div class="day-cell has-message" onclick="showDayMessage(${monthIndex}, ${day})">${day}</div>`;
+      }
+      
+      daysGrid.innerHTML = html;
+      modal.classList.add('show');
+    }
+    
+    function showDayMessage(month, day) {
+      const messageBox = document.getElementById('messageBox');
+      const messageDate = document.getElementById('messageDate');
+      const messageText = document.getElementById('messageText');
+      
+      const dayOfYear = getDayOfYear(currentYear, month, day);
+      const message = getMessageForDay(dayOfYear);
+      
+      messageDate.textContent = `${currentYear}年${month + 1}月${day}日`;
+      messageText.textContent = message;
+      messageBox.classList.add('show');
+    }
+    
+    function closeModal() {
+      document.getElementById('calendarModal').classList.remove('show');
+    }
+    
+    function changeYear(delta) {
+      currentYear += delta;
+      document.getElementById('yearDisplay').textContent = currentYear;
+      renderMonthGrid();
+    }
+    
+    // 点击模态框背景关闭
+    document.getElementById('calendarModal').onclick = function(e) {
+      if (e.target === this) {
+        closeModal();
+      }
+    };
+    
+    // 初始化
+    renderMonthGrid();
+  </script>
+</body>
+</html>
